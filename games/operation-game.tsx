@@ -1,0 +1,336 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
+import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { Star, Trophy, Calculator, RefreshCw } from "lucide-react"
+
+interface Student {
+  id: string
+  firstName: string
+  lastName: string
+  grade: string
+  language: "fr" | "ar"
+}
+
+interface OperationGameProps {
+  student: Student
+  onComplete: (result: { gameType: string; score: number; maxScore: number }) => void
+}
+
+export default function OperationGame({ student, onComplete }: OperationGameProps) {
+  const [currentQuestion, setCurrentQuestion] = useState(0)
+  const [score, setScore] = useState(0)
+  const [userAnswer, setUserAnswer] = useState("")
+  const [showResult, setShowResult] = useState(false)
+  const [gameComplete, setGameComplete] = useState(false)
+  const [questions, setQuestions] = useState<any[]>([])
+
+  const translations = {
+    fr: {
+      title: "Opérations Magiques",
+      question: "Question",
+      of: "sur",
+      score: "Score",
+      solve: "Résous cette opération",
+      yourAnswer: "Ta réponse",
+      correct: "Correct !",
+      incorrect: "Incorrect !",
+      correctAnswer: "La bonne réponse était",
+      next: "Suivant",
+      finish: "Terminer",
+      gameComplete: "Jeu terminé !",
+      finalScore: "Score final",
+      playAgain: "Rejouer",
+      wellDone: "Bien joué !",
+      submit: "Valider",
+    },
+    ar: {
+      title: "العمليات السحرية",
+      question: "السؤال",
+      of: "من",
+      score: "النتيجة",
+      solve: "حل هذه العملية",
+      yourAnswer: "إجابتك",
+      correct: "صحيح!",
+      incorrect: "خطأ!",
+      correctAnswer: "الإجابة الصحيحة كانت",
+      next: "التالي",
+      finish: "إنهاء",
+      gameComplete: "انتهت اللعبة!",
+      finalScore: "النتيجة النهائية",
+      playAgain: "العب مرة أخرى",
+      wellDone: "أحسنت!",
+      submit: "إرسال",
+    },
+  }
+
+  const t = translations[student.language]
+
+  const generateQuestions = () => {
+    const newQuestions = []
+    const grade = Number.parseInt(student.grade)
+
+    for (let i = 0; i < 10; i++) {
+      let question, answer, operation
+
+      if (grade <= 2) {
+        // Simple addition and subtraction up to 20
+        const a = Math.floor(Math.random() * 10) + 1
+        const b = Math.floor(Math.random() * 10) + 1
+
+        if (Math.random() > 0.5) {
+          question = `${a} + ${b}`
+          answer = a + b
+          operation = "addition"
+        } else {
+          const larger = Math.max(a, b)
+          const smaller = Math.min(a, b)
+          question = `${larger} - ${smaller}`
+          answer = larger - smaller
+          operation = "soustraction"
+        }
+      } else if (grade <= 4) {
+        // Addition, subtraction, simple multiplication
+        const a = Math.floor(Math.random() * 20) + 1
+        const b = Math.floor(Math.random() * 20) + 1
+        const opType = Math.floor(Math.random() * 3)
+
+        if (opType === 0) {
+          question = `${a} + ${b}`
+          answer = a + b
+          operation = "addition"
+        } else if (opType === 1) {
+          const larger = Math.max(a, b)
+          const smaller = Math.min(a, b)
+          question = `${larger} - ${smaller}`
+          answer = larger - smaller
+          operation = "soustraction"
+        } else {
+          const small_a = Math.floor(Math.random() * 10) + 1
+          const small_b = Math.floor(Math.random() * 10) + 1
+          question = `${small_a} × ${small_b}`
+          answer = small_a * small_b
+          operation = "multiplication"
+        }
+      } else {
+        // All operations including division
+        const opType = Math.floor(Math.random() * 4)
+
+        if (opType === 0) {
+          const a = Math.floor(Math.random() * 50) + 1
+          const b = Math.floor(Math.random() * 50) + 1
+          question = `${a} + ${b}`
+          answer = a + b
+          operation = "addition"
+        } else if (opType === 1) {
+          const a = Math.floor(Math.random() * 50) + 20
+          const b = Math.floor(Math.random() * 20) + 1
+          question = `${a} - ${b}`
+          answer = a - b
+          operation = "soustraction"
+        } else if (opType === 2) {
+          const a = Math.floor(Math.random() * 12) + 1
+          const b = Math.floor(Math.random() * 12) + 1
+          question = `${a} × ${b}`
+          answer = a * b
+          operation = "multiplication"
+        } else {
+          const b = Math.floor(Math.random() * 10) + 2
+          const answer_val = Math.floor(Math.random() * 10) + 1
+          const a = b * answer_val
+          question = `${a} ÷ ${b}`
+          answer = answer_val
+          operation = "division"
+        }
+      }
+
+      newQuestions.push({ question, answer, operation })
+    }
+
+    setQuestions(newQuestions)
+  }
+
+  useEffect(() => {
+    generateQuestions()
+  }, [student.grade])
+
+  const handleSubmit = () => {
+    const numAnswer = Number.parseInt(userAnswer)
+    setShowResult(true)
+
+    if (numAnswer === questions[currentQuestion].answer) {
+      setScore(score + 1)
+    }
+  }
+
+  const nextQuestion = () => {
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1)
+      setUserAnswer("")
+      setShowResult(false)
+    } else {
+      setGameComplete(true)
+      onComplete({
+        gameType: "Opérations Magiques",
+        score,
+        maxScore: questions.length,
+      })
+    }
+  }
+
+  const resetGame = () => {
+    setCurrentQuestion(0)
+    setScore(0)
+    setUserAnswer("")
+    setShowResult(false)
+    setGameComplete(false)
+    generateQuestions()
+  }
+
+  if (questions.length === 0) {
+    return <div>Chargement...</div>
+  }
+
+  if (gameComplete) {
+    return (
+      <Card className="max-w-2xl mx-auto">
+        <CardHeader className="text-center">
+          <div className="flex justify-center mb-4">
+            <Trophy className="w-16 h-16 text-yellow-500" />
+          </div>
+          <CardTitle className="text-2xl text-purple-900">{t.gameComplete}</CardTitle>
+        </CardHeader>
+        <CardContent className="text-center space-y-6">
+          <div className="text-6xl animate-bounce">{score >= 8 ? "🏆" : score >= 6 ? "🥈" : "🥉"}</div>
+
+          <div>
+            <p className="text-lg text-purple-700 mb-2">{t.finalScore}</p>
+            <p className="text-3xl font-bold text-purple-900">
+              {score} / {questions.length}
+            </p>
+            <Progress value={(score / questions.length) * 100} className="mt-4" />
+          </div>
+
+          <div className="flex justify-center space-x-4">
+            <span className="text-4xl animate-pulse">🧮</span>
+            <span className="text-4xl animate-bounce">➕</span>
+            <span className="text-4xl animate-pulse">✨</span>
+          </div>
+
+          <p className="text-purple-600">{score >= 8 ? t.wellDone : "Continue à t'entraîner !"}</p>
+
+          <Button onClick={resetGame} className="bg-purple-600 hover:bg-purple-700">
+            <RefreshCw className="w-4 h-4 mr-2" />
+            {t.playAgain}
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const currentQ = questions[currentQuestion]
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Header */}
+      <Card className="bg-gradient-to-r from-green-500 to-blue-600 text-white">
+        <CardContent className="p-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-bold mb-2 flex items-center">
+                <Calculator className="w-8 h-8 mr-3" />
+                {t.title}
+              </h2>
+              <p className="text-green-100">
+                {t.question} {currentQuestion + 1} {t.of} {questions.length}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-green-100">{t.score}</p>
+              <p className="text-2xl font-bold">{score}</p>
+            </div>
+          </div>
+          <Progress value={((currentQuestion + 1) / questions.length) * 100} className="mt-4 bg-green-400" />
+        </CardContent>
+      </Card>
+
+      {/* Question */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-center text-purple-900">{t.solve}</CardTitle>
+        </CardHeader>
+        <CardContent className="text-center space-y-6">
+          {/* Operation Display */}
+          <div className="bg-gray-50 p-8 rounded-lg">
+            <div className="text-6xl font-bold text-purple-900 mb-4">{currentQ.question} = ?</div>
+            <div className="text-4xl animate-bounce">
+              {currentQ.operation === "addition"
+                ? "➕"
+                : currentQ.operation === "soustraction"
+                  ? "➖"
+                  : currentQ.operation === "multiplication"
+                    ? "✖️"
+                    : "➗"}
+            </div>
+          </div>
+
+          {/* Answer Input */}
+          <div className="max-w-xs mx-auto">
+            <label className="block text-purple-700 mb-2">{t.yourAnswer}</label>
+            <Input
+              type="number"
+              value={userAnswer}
+              onChange={(e) => setUserAnswer(e.target.value)}
+              disabled={showResult}
+              className="text-center text-2xl h-16 border-purple-200 focus:border-purple-500"
+              placeholder="?"
+            />
+          </div>
+
+          {!showResult && (
+            <Button
+              onClick={handleSubmit}
+              disabled={!userAnswer}
+              className="bg-purple-600 hover:bg-purple-700"
+              size="lg"
+            >
+              {t.submit}
+            </Button>
+          )}
+
+          {/* Result */}
+          {showResult && (
+            <div className="space-y-4">
+              <Badge
+                className={`text-lg p-2 ${
+                  Number.parseInt(userAnswer) === currentQ.answer
+                    ? "bg-green-100 text-green-800"
+                    : "bg-red-100 text-red-800"
+                }`}
+              >
+                {Number.parseInt(userAnswer) === currentQ.answer ? (
+                  <>
+                    <Star className="w-4 h-4 mr-2" />
+                    {t.correct}
+                  </>
+                ) : (
+                  <>
+                    {t.incorrect} - {t.correctAnswer}: {currentQ.answer}
+                  </>
+                )}
+              </Badge>
+
+              <Button onClick={nextQuestion} className="bg-purple-600 hover:bg-purple-700" size="lg">
+                {currentQuestion < questions.length - 1 ? t.next : t.finish}
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
